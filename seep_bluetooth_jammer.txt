@@ -1,0 +1,87 @@
+import subprocess
+import platform
+import time
+import os
+
+def run_android_bluetooth_jammer_script(command_prefix="/system/bin/am"):
+    """
+    Executes commands to potentially jam or interfere with Bluetooth on an Android device via Termux.
+
+    Note: True 'jamming' requires hardware control (like blasting noise).
+    This script focuses on software-level interference or forceful state changes
+    using Android shell commands accessible via Termux.
+
+    Args:
+        command_prefix (str): The base command to execute for Android shell access.
+    """
+    print("--- Android Termux Bluetooth Jammer Simulation ---")
+    print("Warning: True jamming requires hardware control. This script uses Android shell commands.")
+
+    if platform.system() != "Linux" and not os.path.exists("/system/bin/am"):
+        print("Warning: This script is optimized for a Linux environment or where 'am' (Activity Manager) is accessible.")
+
+    print("\n[1] Checking Bluetooth Status...")
+    try:
+        # Attempt to get the Bluetooth adapter state (varies by Android version/ROM)
+        status_command = "dumpsys bluetooth_manager"
+        print(f"Executing: {command_prefix} {status_command}")
+        result = subprocess.run(
+            [command_prefix, status_command],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10
+        )
+        print("Bluetooth Status Output:")
+        print(result.stdout[-500:]) # Print last 500 chars for brevity
+    except subprocess.CalledProcessError as e:
+        print(f"Error checking status (might not be available): {e.stderr}")
+    except subprocess.TimeoutExpired:
+        print("Error: Timeout occurred while querying Bluetooth status.")
+    except FileNotFoundError:
+        print(f"Error: Command prefix '{command_prefix}' not found. Ensure Termux environment is set up correctly.")
+
+
+    print("\n[2] Attempting Force State Change (Toggle/Disable simulation)...")
+    # On many modern Android systems, there isn't a direct 'Bluetooth OFF' command easily accessible,
+    # but we can try to activate/deactivate specific services or use the settings intent.
+
+    # Command to forcefully turn Bluetooth ON (if it's available)
+    on_cmd = f"{command_prefix} start --user 0 --component com.android.bluetooth/.BluetoothService"
+    print(f"Executing: {on_cmd}")
+    try:
+        subprocess.run([command_prefix, "start", "--user", "0", "--component", "com.android.bluetooth/.BluetoothService"], check=True, timeout=10)
+        print("Successfully triggered Bluetooth Service start.")
+    except subprocess.CalledProcessError as e:
+        print(f"Could not start service (Error Code {e.returncode}). Proceeding.")
+    except subprocess.TimeoutExpired:
+        print("Timeout occurred while starting service.")
+
+
+    # Command to simulate turning Bluetooth OFF (often by killing the process or changing state)
+    off_cmd = f"{command_prefix} kill --user 0 com.android.bluetooth"
+    print(f"Executing: {off_cmd}")
+    try:
+        subprocess.run([command_prefix, "kill", "--user", "0", "com.android.bluetooth"], check=True, timeout=10)
+        print("Successfully triggered Bluetooth service kill (Simulated Jam/Off).")
+    except subprocess.CalledProcessError as e:
+        print(f"Could not kill service (Error Code {e.returncode}). Proceeding.")
+    except subprocess.TimeoutExpired:
+        print("Timeout occurred while killing service.")
+
+    print("\n--- Simulation Complete ---")
+    print("If the device remains unresponsive to Bluetooth, the service kill is the strongest software approach.")
+    print("For true jamming, hardware interference (RF noise generation) is required outside this script.")
+
+
+if __name__ == "__main__":
+    # Set the command prefix based on how Termux exposes Android shell functionality
+    # On a proper Android setup with Termux, /system/bin/am is the Activity Manager.
+    AM_COMMAND = "/system/bin/am"
+
+    # Check if the system environment supports the command
+    if os.path.exists(AM_COMMAND):
+        run_android_bluetooth_jammer_script(AM_COMMAND)
+    else:
+        print(f"Error: The Activity Manager path '{AM_COMMAND}' was not found on this system.")
+        print("Ensure you are running this script *on* the Android device via Termux, or that the path is correctly configured.")
